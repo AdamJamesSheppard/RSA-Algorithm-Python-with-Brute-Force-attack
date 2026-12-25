@@ -1,0 +1,152 @@
+\documentclass[11pt,a4paper]{article}
+% Standalone source: compile twice with pdflatex.
+% Standard Computer Modern Type 1 maps also work in minimal TeX installations.
+\ifdefined\pdfmapfile
+\pdfmapfile{=cm.map}
+\pdfmapfile{+cmextra.map}
+\pdfmapfile{+latxfont.map}
+\pdfmapfile{+symbols.map}
+\fi
+\usepackage{amsmath,amssymb,amsthm,mathtools,booktabs,tabularx,array}
+\usepackage[a4paper,top=24mm,bottom=25mm,left=25mm,right=25mm,headheight=15pt]{geometry}
+\usepackage{microtype,xcolor,fancyhdr,titlesec,enumitem,tikz,pgfplots}
+\usetikzlibrary{arrows.meta,positioning,calc,patterns,decorations.pathreplacing}
+\pgfplotsset{compat=1.18,every axis/.append style={font=\small,
+  tick label style={font=\footnotesize},label style={font=\small},
+  axis line style={black!60}, grid=major, grid style={black!10},
+  legend style={font=\small,draw=none},width=.86\linewidth,height=5.8cm}}
+\definecolor{ink}{HTML}{172C43}
+\definecolor{teal}{HTML}{137A80}
+\definecolor{ochre}{HTML}{B36C35}
+\definecolor{muted}{HTML}{536273}
+\usepackage[colorlinks=true,linkcolor=teal,citecolor=teal,urlcolor=teal,breaklinks=true]{hyperref}
+\usepackage{url}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5.5pt plus 1pt}
+\setlength{\textfloatsep}{11pt}
+\setlength{\intextsep}{11pt}
+\setlist[itemize]{leftmargin=*,itemsep=2pt,topsep=3pt}
+\setlist[enumerate]{leftmargin=*,itemsep=3pt,topsep=3pt}
+\titleformat{\section}{\Large\bfseries\color{ink}}{\thesection}{.75em}{}
+\titleformat{\subsection}{\large\bfseries\color{teal}}{\thesubsection}{.65em}{}
+\titlespacing*{\section}{0pt}{16pt plus 2pt}{6pt}
+\titlespacing*{\subsection}{0pt}{12pt plus 1pt}{4pt}
+\newtheorem{proposition}{Proposition}[section]
+\theoremstyle{definition}
+\newtheorem{example}{Worked example}[section]
+\newtheorem{definition}{Definition}[section]
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\norm}[1]{\left\lVert #1\right\rVert}
+\newcommand{\abs}[1]{\left|#1\right|}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\trans}{^{\mathsf T}}
+\newcommand{\ind}{\mathbf{1}}
+\newcommand{\note}[2]{%
+  \par\smallskip\noindent\textcolor{teal}{\rule{\linewidth}{0.8pt}}%
+  \par\textbf{\color{ink}#1.}\ #2\par\noindent\textcolor{teal}{\rule{\linewidth}{0.5pt}}\par\smallskip}
+\raggedbottom
+\emergencystretch=2em
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{muted}\textsc{Mathematical study notes}}
+\fancyhead[R]{\small\color{muted}\shorttitle}
+\fancyfoot[L]{\small\color{muted} Repository companion}
+\fancyfoot[R]{\small\color{muted}\thepage}
+\renewcommand{\headrulewidth}{.35pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\newcommand{\shorttitle}{Modular arithmetic and RSA}
+\hypersetup{pdftitle={The mathematics of RSA},pdfauthor={Adam James Sheppard}}
+
+\begin{document}
+\thispagestyle{empty}
+\vspace*{10mm}
+{\color{teal}\rule{\linewidth}{2.2pt}}\par
+\vspace{8mm}
+{\large\textsc{\color{muted} Mathematical study notes}}\par
+\vspace{12mm}
+{\fontsize{31}{37}\selectfont\bfseries\color{ink} The mathematics of RSA\par}
+\vspace{4mm}
+{\Large\color{muted} Congruences, finite arithmetic, the Chinese remainder theorem and educational encryption\par}
+\vspace{12mm}
+{\large Adam James Sheppard\par}
+{\small Repository companion \quad / \quad December 2026\par}
+\vspace{12mm}
+\begin{center}
+\color{ink}\Large
+\[
+c\equiv m^e\pmod n,\qquad c^d\equiv m\pmod n.
+\]
+\end{center}
+\vspace{5mm}
+\noindent\textbf{\color{teal}Scope.} Develops the algebra behind the RSA notebook and the conditions for its toy integer arithmetic. Secure deployment requires standards-compliant libraries and safeguards beyond the exercises.
+\vfill
+{\small\color{muted}\textbf{Repository}\par
+\href{https://github.com/AdamJamesSheppard/RSA-Algorithm-Python-with-Brute-Force-attack}{\texttt{GitHub repository}}\par
+\vspace{2mm}
+This introductory monograph is an educational companion to the code and research record. Analytic examples and previously reported numerical observations are identified separately. No new scientific qualification is implied.}
+\par\vspace{5mm}{\color{teal}\rule{\linewidth}{0.8pt}}
+\clearpage
+\tableofcontents
+\clearpage
+
+\section{Congruence as an equivalence relation}
+For a positive integer $n$, write $a\equiv b\pmod n$ if $n$ divides $a-b$. This defines an equivalence relation on the integers. The quotient ring $\mathbb Z/n\mathbb Z$ consists of $n$ distinct residue classes. Arithmetic can be performed with any representatives since congruence is preserved under both addition and multiplication. The multiplicative units are exactly the classes $a$ satisfying $\gcd(a,n)=1$.
+
+\begin{proposition}
+An integer $a$ has a multiplicative inverse modulo $n$ if and only if $\gcd(a,n)=1$.
+\end{proposition}
+\begin{proof}
+If $ab\equiv1\pmod n$, then $ab-kn=1$ for some integer $k$. Any common divisor of $a$ and $n$ divides 1. Conversely, B\'ezout's identity gives integers $b,k$ with $ab+kn=1$ if the gcd is 1, and therefore $ab\equiv1$ modulo $n$.
+\end{proof}
+
+\begin{example}
+To find the inverse of 7 modulo 40, Euclid's algorithm gives $40=5(7)+5$, $7=5+2$, $5=2(2)+1$. Back substitution gives $1=3(40)-17(7)$, so the inverse is $-17\equiv23\pmod{40}$. Indeed, $7(23)=161=4(40)+1$. This is elementary arithmetic on intentionally small integers.
+\end{example}
+
+\section{Why primes matter}
+Let $p,q$ be distinct primes and $n=pq$. The Chinese remainder theorem says that reduction modulo $p$ and $q$ defines a ring isomorphism
+\[
+\mathbb Z/n\mathbb Z\cong\mathbb Z/p\mathbb Z\times\mathbb Z/q\mathbb Z.
+\]
+To see injectivity, if two integers agree modulo both primes, their difference is divisible by $pq$ since $p,q$ are coprime. Both domain and codomain have $pq$ elements, giving surjectivity. Hence a residue modulo $n$ is uniquely specified by the pair of residues modulo the primes.
+
+Among $0,\ldots,n-1$, the non-units are multiples of $p$ or $q$. Inclusion--exclusion gives $q+p-1$ non-units, so Euler's totient is $\varphi(n)=pq-p-q+1=(p-1)(q-1)$.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>=Latex,node distance=16mm,
+b/.style={draw=ink,rounded corners,fill=teal!6,minimum height=12mm,align=center}]
+\node[b](a){Residue modulo $15$\\$8$};
+\node[b,below left=16mm and 12mm of a](p){Modulo $3$\\$2$};
+\node[b,below right=16mm and 12mm of a](q){Modulo $5$\\$3$};
+\draw[->,thick,teal] (a)--(p); \draw[->,thick,teal] (a)--(q);
+\node[below=36mm of a,align=center,font=\small]{The pair $(2,3)$ identifies one residue class modulo $15$.};
+\end{tikzpicture}
+\caption{A small instance of the Chinese remainder theorem.}
+\end{figure}
+
+\section{RSA correctness, including non-units}
+Choose a positive exponent $e$ with $\gcd(e,\varphi(n))=1$ and let $d$ be an inverse modulo $\varphi(n)$. For each integer message representative $0\le m<n$, encryption and decryption in the textbook mathematical scheme use $c\equiv m^e$ and $m'\equiv c^d$ modulo $n$ \cite{rsa}.
+
+The proof of correctness is sometimes given only for $\gcd(m,n)=1$. That assumption is unnecessary. Write $ed=1+k(p-1)(q-1)$ for $k\ge0$ when $e,d$ are positive. Modulo $p$ there are two cases. If $p$ divides $m$, then $m^{ed}\equiv m\equiv0$ modulo $p$. Otherwise Fermat's little theorem yields $m^{p-1}\equiv1$ and hence $m^{ed}\equiv m$ modulo $p$. The same argument applies modulo $q$. The Chinese remainder theorem then gives $m^{ed}\equiv m\pmod n$, for every residue $m$.
+
+\section{Encoding, correctness and security}
+For arithmetic to recover the original representation, integers must belong to the defined message domain. If different symbols are mapped to the same residue, the inverse mapping is ambiguous before any encryption occurs. Encoding therefore has to be injective on its declared domain and validated on input. Modular inverse failure is also a meaningful mathematical result rather than a number to silently return.
+
+The educational construction is deterministic: equal message representatives under one public key give equal ciphertexts. It consequently lacks the security properties expected of modern public-key encryption. Practical RSA is specified with encoding schemes such as OAEP and standards-defined key generation, validation and error handling \cite{rfc}. A simple notebook using tiny integers is a demonstration of congruence and the trapdoor relationship. It should not be used to protect real communications or credentials.
+
+\section{Repository changes and tests}
+The previous maintenance corrected inverse handling for non-coprime values, required distinct primes, validated message and ciphertext ranges, and repaired an indentation error in the prime enumeration. Four targeted arithmetic and validation tests were reported passing. The historical notebook's brute-force demonstration was not rerun or benchmarked, and no security claim follows from those tests.
+
+The useful academic questions concern algebraic correctness, precision of specification, and the relationship between an elementary example and a formal cryptographic primitive. For experiments, restrict the material to self-generated toy integers and test round trips, invalid inputs and modular inverse conditions. For real applications, use the applicable standard through a vetted cryptographic library.
+
+\begin{thebibliography}{99}
+\bibitem{rsa} R. L. Rivest, A. Shamir and L. Adleman (1978). A method for obtaining digital signatures and public-key cryptosystems. \emph{Communications of the ACM}, 21, 120--126. \href{https://doi.org/10.1145/359340.359342}{DOI: 10.1145/359340.359342.}
+\bibitem{rfc} K. Moriarty et al. (2016). PKCS \#1: RSA Cryptography Specifications Version 2.2. RFC 8017. \url{https://www.rfc-editor.org/rfc/rfc8017}.
+\end{thebibliography}
+\end{document}
