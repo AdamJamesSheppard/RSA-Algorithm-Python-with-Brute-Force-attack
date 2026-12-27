@@ -52,7 +52,7 @@
 \emergencystretch=2em
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\small\color{muted}\textsc{Mathematical study notes}}
+\fancyhead[L]{\small\color{muted}\textsc{Applied mathematics}}
 \fancyhead[R]{\small\color{muted}\shorttitle}
 \fancyfoot[L]{\small\color{muted} Repository companion}
 \fancyfoot[R]{\small\color{muted}\thepage}
@@ -62,19 +62,31 @@
 \newcommand{\shorttitle}{Modular arithmetic and RSA}
 \hypersetup{pdftitle={The mathematics of RSA},pdfauthor={Adam James Sheppard}}
 
+\setcounter{tocdepth}{1}
+\makeatletter
+\renewcommand*\l@section{\@dottedtocline{1}{0em}{3.25em}}
+\makeatother
+\widowpenalty=8000
+\clubpenalty=8000
+\usepackage{listings}
+\lstset{basicstyle=\footnotesize\ttfamily,breaklines=true,columns=fullflexible,keepspaces=true,frame=leftline,rulecolor=\color{teal}}
+\newcounter{unit}
+\renewcommand{\thesection}{\arabic{unit}.\arabic{section}}
+\renewcommand{\theHsection}{\arabic{unit}.\arabic{section}}
+\newcommand{\unitstart}[1]{\clearpage\stepcounter{unit}\setcounter{section}{0}\phantomsection\addcontentsline{toc}{part}{\arabic{unit}\quad #1}{\color{teal}\large\bfseries Chapter \arabic{unit}\par}{\color{ink}\LARGE\bfseries #1\par}\medskip}
 \begin{document}
 \thispagestyle{empty}
 \vspace*{10mm}
 {\color{teal}\rule{\linewidth}{2.2pt}}\par
 \vspace{8mm}
-{\large\textsc{\color{muted} Mathematical study notes}}\par
+{\large\textsc{\color{muted} Applied mathematics}}\par
 \vspace{12mm}
-{\fontsize{31}{37}\selectfont\bfseries\color{ink} The mathematics of RSA\par}
+{\raggedright\hyphenpenalty=10000\fontsize{31}{37}\selectfont\bfseries\color{ink} The mathematics of RSA\par}
 \vspace{4mm}
 {\Large\color{muted} Congruences, finite arithmetic, the Chinese remainder theorem and educational encryption\par}
 \vspace{12mm}
 {\large Adam James Sheppard\par}
-{\small Repository companion \quad / \quad December 2026\par}
+{\small Second edition \quad / \quad December 2026\par}
 \vspace{12mm}
 \begin{center}
 \color{ink}\Large
@@ -88,11 +100,12 @@ c\equiv m^e\pmod n,\qquad c^d\equiv m\pmod n.
 {\small\color{muted}\textbf{Repository}\par
 \href{https://github.com/AdamJamesSheppard/RSA-Algorithm-Python-with-Brute-Force-attack}{\texttt{GitHub repository}}\par
 \vspace{2mm}
-This introductory monograph is an educational companion to the code and research record. Analytic examples and previously reported numerical observations are identified separately. No new scientific qualification is implied.}
+Each chapter links to the implementation it discusses. Worked calculations are distinguished from results obtained with the software. The numerical experiments use the assumptions stated in their respective chapters.}
 \par\vspace{5mm}{\color{teal}\rule{\linewidth}{0.8pt}}
 \clearpage
 \tableofcontents
-\clearpage
+\unitstart{Arithmetic and representation}
+\href{https://github.com/AdamJamesSheppard/RSA-Algorithm-Python-with-Brute-Force-attack}{Implementation and project record on GitHub}
 
 \section{Congruence as an equivalence relation}
 For a positive integer $n$, write $a\equiv b\pmod n$ if $n$ divides $a-b$. This defines an equivalence relation on the integers. The quotient ring $\mathbb Z/n\mathbb Z$ consists of $n$ distinct residue classes. Arithmetic can be performed with any representatives since congruence is preserved under both addition and multiplication. The multiplicative units are exactly the classes $a$ satisfying $\gcd(a,n)=1$.
@@ -145,6 +158,168 @@ The previous maintenance corrected inverse handling for non-coprime values, requ
 
 The useful academic questions concern algebraic correctness, precision of specification, and the relationship between an elementary example and a formal cryptographic primitive. For experiments, restrict the material to self-generated toy integers and test round trips, invalid inputs and modular inverse conditions. For real applications, use the applicable standard through a vetted cryptographic library.
 
+
+\section{What must a round trip preserve?}
+A message passes through three different mathematical spaces. A character string is encoded as bytes, those bytes are represented by integers, and the arithmetic operates on residue classes. Each map has a domain. To reconstruct the original string, all three maps must be reversible on the declared inputs.
+
+For an alphabet of size $b$ and fixed length $k$, define
+\[
+ E(d_0,\ldots,d_{k-1})=\sum_{j=0}^{k-1}d_j b^{k-1-j},\qquad 0\le d_j<b.
+\]
+The range is contained in $[0,b^k-1]$ by summing the geometric series. Reducing the integer modulo $b$ recovers the last digit. Subtraction and division by $b$ then reduce the claim to a string of length $k-1$. Induction proves uniqueness for fixed length.
+\subsection{Why length belongs to the data}
+In base ten, the strings 007 and 7 represent the same integer. Decoding is ambiguous until the width is known. In base 256, the analogous issue occurs when an octet string starts with zero bytes. Keeping the width is part of specifying a conversion. A round trip that compares integers only can miss this loss.
+
+\begin{example}
+Consider an alphabet with four symbols coded $0,1,2,3$. The three digits $(0,2,3)$ represent $11$. Divide by four to obtain quotient two and remainder three. Divide two by four to obtain quotient zero and remainder two. A third division produces the leading zero. The width tells us precisely when to stop.
+\end{example}
+
+\section{Proving a representation fits}
+There are $b^k$ possible strings of length $k$. To assign them distinct representatives in a set of size $n$ one must have $b^k\le n$ by the pigeonhole principle. For the positional representation above the same condition suffices, because its maximum is $b^k-1$. These are conditions on a classroom encoding. They do not specify a secure encryption format.
+\subsection{Boundary exercise}
+A classroom alphabet has three letters and the representation has room for 26 distinct values. Can it encode every three-letter word? There are $27$ words, so at least two must collide. A test suite containing only words that begin with the first two letters may pass every test while missing the failure. At capacity 27 the largest representative is $2(9)+2(3)+2=26$, which is valid.
+\subsection{What if the alphabet contains repeated labels?}
+If two letters are assigned the same digit, the positional expansion cannot restore the lost distinction. Check uniqueness of the codebook separately from range. Empty strings also require an explicit convention. Treating an empty string as the one-digit string zero would silently change the domain.
+
+\section{Why the product representation preserves arithmetic}
+The map $T([x]_{pq})=([x]_p,[x]_q)$ respects addition because reducing a sum yields the same result as adding the reduced classes. Multiplication follows by expanding $(x+kp)(y+lp)$ modulo $p$, and likewise modulo $q$. Induction now gives $T([x]^j)=T([x])^j$ for every positive integer $j$. This explains why a correctness proof can be carried out independently in the two component fields.
+\subsection{A worked example with zero components}
+In the product of the fields of sizes three and five, the class of six corresponds to $(0,1)$. Positive powers of this pair remain $(0,1)$. The class of ten corresponds to $(1,0)$. The two classes sum to one and multiply to zero modulo fifteen. Neither has an inverse. Both still have well-defined positive powers.
+\begin{center}
+\begin{tabular}{rrrr}
+\toprule Class & First component & Second component & Square modulo 15\\\midrule
+0&0&0&0\\1&1&1&1\\6&0&1&6\\10&1&0&10\\\bottomrule
+\end{tabular}
+\end{center}
+\subsection{Exercise with solution}
+Why are there precisely four rows in this table of idempotents? In a field $x^2=x$ implies $x(x-1)=0$, hence $x$ equals zero or one. There are two choices in each component, and the product representation is bijective. This proof counts all solutions without relying on an exhaustive test.
+
+\section{A proof of the finite-field identity}
+Let $a$ be nonzero in a field with $p$ elements. Multiplying all nonzero elements by $a$ permutes them, since $ax=ay$ implies $x=y$ and an injective map of a finite set to itself is surjective. Denote their product by $P$. Multiplication of the two lists gives $a^{p-1}P=P$. As $P$ is nonzero, cancellation proves $a^{p-1}=1$.
+\subsection{Where cancellation is justified}
+In the field of five elements, multiplying $1,2,3,4$ by two gives $2,4,1,3$. Their products agree. If zero were included, the product identity would reduce to zero equals zero and cancellation would be invalid. This is precisely why the earlier proof treats a zero component separately.
+\subsection{A proof audit}
+A student argues that because the message is nonzero as an integer, every component of its residue pair is nonzero. The class of six above disproves that premise. Repair the argument by treating every component separately. In a zero component any positive power remains zero. In a nonzero component the permutation argument applies. Combining the component equalities establishes the round trip.
+
+\section{A verification plan for the notebook}
+The mathematical specification separates three obligations. The encoder must be injective on the declared alphabet and width. The arithmetic must return the original representative for every permitted input. The decoder must preserve width and reject values outside its domain. A failure in one obligation can be hidden by a test aimed at another.
+\begin{center}
+\begin{tabularx}{\linewidth}{p{.29\linewidth}X}
+\toprule Test input & Expected observation and reason\\\midrule
+Leading zero & The decoded sequence retains its original width.\\
+Maximum digit at every position & The positional sum reaches $b^k-1$.\\
+An unknown character & The encoder reports the unsupported symbol before arithmetic begins.\\
+A representative equal to the modulus & Range validation rejects it before reduction can identify it with zero.\\
+A zero component & The correctness argument still applies although field cancellation is unavailable in that component.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+\subsection{What would count as evidence?}
+A successful round trip for each word in a small alphabet proves the finite statement for those inputs and that implementation, assuming the test oracle is correct. Generalisation to arbitrary permitted parameters needs the algebraic argument. Independently check the conversion examples by hand so that a shared error in two routines cannot pass unnoticed.
+
+Standards-based implementations separate data conversion, mathematical primitives and complete schemes. In RFC 8017, sections 4, 5 and 7 provide a useful reading order for these layers. The notebook remains an exercise in functional correctness. The examples here concern representation and algebra only.
+
+
+\clearpage
+\unitstart{From mathematical integers to byte strings}
+Consider a program that prints the integer 258 after decoding two bytes. Is the original input determined? The answer depends on the byte order, the declared width and the treatment of leading zeros. We can settle all three questions without performing any cryptographic operation.
+
+\section{Two conventions for the same pair of bytes}
+A byte is an integer between 0 and 255 inclusive. With the most significant byte first, the pair $(a,b)$ encodes $256a+b$. With the least significant byte first it encodes $a+256b$. For the input $(1,2)$ the answers are 258 and 513 respectively. Both are legitimate integers. Interoperability requires the writer and reader to agree on the convention.
+
+\begin{center}
+\begin{tikzpicture}[>=Latex]
+\foreach \x/\v in {0/0,1/0,2/0,3/0,4/0,5/0,6/0,7/1,8/0,9/0,10/0,11/0,12/0,13/0,14/1,15/0}{
+\ifnum\x<8 \def\shadecol{teal!12}\else\def\shadecol{ochre!15}\fi
+\draw[fill=\shadecol,draw=white] (.65*\x,0) rectangle ++(.65,.8);
+\node at (.65*\x+.325,.4){$\v$};}
+\node at (2.6,1.15){High byte};
+\node at (7.8,1.15){Low byte};
+\node at (2.6,-.5){$1\times 256$};
+\node at (7.8,-.5){$2\times 1$};
+\end{tikzpicture}
+\end{center}
+The leftmost one contributes $2^8$ because there are eight digits to its right. The second contributes $2^1$. A useful test uses distinct bytes. A pair such as $(3,3)$ cannot expose an accidental reversal.
+
+\subsection{Deriving the conversion algorithm}
+Let $x_j$ denote the integer represented by the first $j$ bytes in most-significant-first order. Appending a byte shifts all existing contributions one place to the left, so
+\[
+ x_0=0,\qquad x_{j+1}=256x_j+b_j.
+\]
+After $j$ steps the invariant is $0\le x_j<256^j$. For the induction step take the largest permitted previous value and the largest byte. Their combination is $256(256^j-1)+255=256^{j+1}-1$. This proves that the required width grows by at most eight bits per step.
+
+\section{An inverse with an explicit domain}
+For a prescribed width $k$, the decoder accepts only $0\le x<256^k$. Divide by 256, write the remainder into the last available position and repeat with the quotient. Let $q_j$ be the quotient after $j$ divisions and $r_i$ the successive remainders. Then
+\[
+ x=256^j q_j+\sum_{i=0}^{j-1}r_i256^i.
+\]
+The formula holds initially because the sum is empty. Substitution of $q_j=256q_{j+1}+r_j$ advances the identity by one step. At $j=k$, $q_k=0$ by the range condition. This proves the reconstruction formula and explains why the remainders must be read in reverse order.
+
+\begin{example}
+Take $x=66051$ with width four. The successive quotients and remainders are shown below.
+\begin{center}
+\begin{tabular}{rrrr}
+\toprule Step & Dividend & Quotient & Remainder\\\midrule
+1&66051&258&3\\
+2&258&1&2\\
+3&1&0&1\\
+4&0&0&0\\\bottomrule
+\end{tabular}
+\end{center}
+Reading upwards gives $(0,1,2,3)$. A decoder which stops as soon as the quotient reaches zero returns only three bytes. Both sequences produce the same integer, so testing integer equality alone misses the error.
+\end{example}
+
+\section{Checking a conversion independently}
+The following exercise uses Python's standard integer conversions as a second implementation. It involves only public classroom values. Check the expected sequence manually before running it.
+\begin{lstlisting}
+def positional_value(data):
+    value = 0
+    for digit in data:
+        value = 256 * value + digit
+    return value
+
+data = bytes([0, 1, 2, 3])
+value = positional_value(data)
+assert value == 66051
+assert value == int.from_bytes(data, "big")
+assert value.to_bytes(4, "big") == data
+assert value.to_bytes(3, "big") != data
+\end{lstlisting}
+The final assertion deliberately checks the effect of changing width. If every test used inputs with a nonzero first byte, an implementation that automatically discards leading zeros could pass the entire suite.
+\subsection{A boundary that deserves its own test}
+For two bytes the largest representable integer is 65535. The next integer, 65536, has quotient one after two divisions by 256. Discarding that quotient would return the same two bytes as zero. Rejecting the input before conversion preserves the one-to-one property on the stated domain.
+
+\section{Strings, bytes and equality}
+For plain ASCII text a character often corresponds to one byte. That observation cannot be extended to arbitrary Unicode text. In UTF-8 the character with code point U+00E9 has bytes $(195,169)$. The visually similar sequence U+0065 followed by U+0301 has bytes $(101,204,129)$. Both can render as an accented letter. Byte comparison distinguishes them.
+\begin{lstlisting}
+import unicodedata as ud
+a = "\u00e9"
+b = "e\u0301"
+assert a.encode("utf-8") != b.encode("utf-8")
+assert ud.normalize("NFC", b) == a
+\end{lstlisting}
+If the objective is to preserve exact input bytes, applying normalisation changes the objective. If the application specifies equality after normalisation, compare the normalised sequences and document when the conversion takes place. This choice belongs in the representation specification.
+\subsection{A counting exercise}
+How many byte strings have length at most two, including the empty string? There is one empty string, 256 strings of length one and $256^2$ of length two. Their total is 65793. A two-byte field alone has 65536 states. It cannot represent the entire collection injectively. A length field resolves the ambiguity provided the decoding rules use it consistently.
+
+\section{Separating proof from a finite test}
+Suppose a program has been checked for all 256 one-byte inputs. Can one conclude that it handles two-byte inputs correctly? A routine that returns the final byte passes the first suite exactly. On the pair $(1,0)$ it returns zero in place of 256. This counterexample shows precisely which inference fails.
+\subsection{Two complementary identities}
+With $E$ the positional encoder and $D_k$ the fixed-width decoder, the identities to check are
+\[
+ D_k(E(s))=s\quad (s\in\{0,\ldots,255\}^k),\qquad
+ E(D_k(x))=x\quad (0\le x<256^k).
+\]
+The first guarantees recovery of all allowed input strings. The second guarantees that every integer in range is represented. A test that runs both directions can still miss two matching mistakes, such as reversing byte order in both routines. An externally specified pair, for example $(1,2)\leftrightarrow258$, fixes the convention independently.
+\subsection{Worked review question}
+A test compares the decoded text only after stripping leading zero bytes. Which identity does it establish? Neither identity follows. The test establishes equality only after the stripping operation for the examples examined. The two distinct inputs $(0,1)$ and $(1)$ become indistinguishable. To check the declared fixed-width contract, compare the lengths and the byte sequences directly.
+
+\section{Relating the exercise to the project}
+The original classroom notebook works with a small symbol alphabet. The byte examples generalise its representation question. They do not change the notebook's alphabet or extend its permitted message range. To audit an existing example, record the symbol, its integer representative, and the symbol recovered at the end. Locate the first step at which the representations disagree. The positional proof above explains why a conversion error can survive a successful arithmetic test.
+
+For the conversion definitions see RFC 8017, sections 4.1 and 4.2 \cite{rfc}. The standard defines its conversions on octet strings. Any choice of character encoding is made before applying those definitions.
+
+\clearpage
 \begin{thebibliography}{99}
 \bibitem{rsa} R. L. Rivest, A. Shamir and L. Adleman (1978). A method for obtaining digital signatures and public-key cryptosystems. \emph{Communications of the ACM}, 21, 120--126. \href{https://doi.org/10.1145/359340.359342}{DOI: 10.1145/359340.359342.}
 \bibitem{rfc} K. Moriarty et al. (2016). PKCS \#1: RSA Cryptography Specifications Version 2.2. RFC 8017. \url{https://www.rfc-editor.org/rfc/rfc8017}.
